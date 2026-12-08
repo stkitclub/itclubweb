@@ -44,12 +44,24 @@ ITC.views = (function () {
       return;
     }
 
+    /* Yazılmayan yerli dəyişiklik varsa (silinmə, status, qeyd),
+       server məlumatı ilə üzərinə yazmırıq — əks halda dəyişiklik itə bilər. */
+    if (ITC.backend.isBusy && ITC.backend.isBusy()) {
+      if (done) done({ ok: true, busy: true, added: 0 });
+      return;
+    }
+
     inboxPulling = true;
     ITC.backend.pull().then(function (result) {
       inboxPulling = false;
       inboxLastPull = Date.now();
       if (!result.ok) {
         if (done) done({ ok: false, error: result.error });
+        return;
+      }
+      /* Gözləmə zamanı yerli dəyişiklik yaranıbsa, hydrate etmirik. */
+      if (ITC.backend.isBusy && ITC.backend.isBusy()) {
+        if (done) done({ ok: true, busy: true, added: 0 });
         return;
       }
       store.hydrate(result.data);
@@ -945,7 +957,7 @@ ITC.views = (function () {
           var ev = store.event(id);
           ui.confirm({
             title: "Tədbiri sil",
-            message: "\"" + ev.title + "\" tədbiri siyahıdan silinəcək.",
+            message: "\"" + ev.title + "\" tədbiri həmişəlik silinəcək.",
             onConfirm: function () {
               store.removeEvent(id);
               ui.toast("Tədbir silindi.", "ok");
@@ -1080,7 +1092,7 @@ ITC.views = (function () {
           var item = store.announcement(id);
           ui.confirm({
             title: "Elanı sil",
-            message: "\"" + item.title + "\" elanı silinəcək.",
+            message: "\"" + item.title + "\" elanı həmişəlik silinəcək.",
             onConfirm: function () {
               store.removeAnnouncement(id);
               ui.toast("Elan silindi.", "ok");

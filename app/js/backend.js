@@ -22,6 +22,7 @@ ITC.backend = (function () {
   var saveTimer = null;
   var saving = false;
   var saveAgain = false;
+  var pendingSave = false;
 
   var errorListeners = [];
   var lastNotified = "";
@@ -341,6 +342,7 @@ ITC.backend = (function () {
   /* Dəyişiklikləri 700 ms gecikmə ilə bir dəfə yazır. */
   function queueSave(state) {
     if (!enabled) return;
+    pendingSave = true;
     clearTimeout(saveTimer);
     saveTimer = setTimeout(function () {
       flush(state);
@@ -354,9 +356,11 @@ ITC.backend = (function () {
 
     if (saving) {
       saveAgain = true;
+      pendingSave = true;
       return Promise.resolve({ ok: true, queued: true });
     }
 
+    pendingSave = false;
     saving = true;
     return withTimeout(
       writeState(state),
@@ -371,6 +375,7 @@ ITC.backend = (function () {
       return result;
     }).catch(function (err) {
       saving = false;
+      pendingSave = false;
       lastError = describeError(err);
       notifyError(lastError);
       return { ok: false, error: lastError };
@@ -583,6 +588,7 @@ ITC.backend = (function () {
     describeError: describeError,
     onError: onError,
     isEnabled: function () { return enabled; },
+    isBusy: function () { return pendingSave || saving || saveAgain; },
     error: function () { return lastError; },
     currentUser: function () { return cachedUser; },
     client: function () { return client; }
