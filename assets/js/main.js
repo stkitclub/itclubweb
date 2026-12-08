@@ -202,6 +202,142 @@
     }
   }
 
+  /* ---------- Scroll progress bar ---------- */
+  var progressBar = document.createElement("div");
+  progressBar.className = "scroll-progress";
+  progressBar.setAttribute("aria-hidden", "true");
+  document.body.appendChild(progressBar);
+
+  var scrollRaf = 0;
+  function updateProgress() {
+    scrollRaf = 0;
+    var docHeight = document.documentElement.scrollHeight - window.innerHeight;
+    var ratio = docHeight > 0 ? Math.min(1, Math.max(0, window.scrollY / docHeight)) : 0;
+    progressBar.style.transform = "scaleX(" + ratio.toFixed(4) + ")";
+  }
+  window.addEventListener("scroll", function () {
+    if (!scrollRaf) scrollRaf = window.requestAnimationFrame(updateProgress);
+  }, { passive: true });
+  updateProgress();
+
+  /* ---------- 3D Tilt, Hero Parallax & Specular Sheen ---------- */
+  var finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+  if (!reduceMotion && finePointer) {
+    var heroEl = document.querySelector(".hero");
+    var heroWorksheet = document.querySelector(".hero .worksheet");
+    var worksheetHovered = false;
+
+    if (heroEl) {
+      var heroRaf = 0;
+      var hx = 0;
+      var hy = 0;
+
+      function applyHeroParallax() {
+        heroRaf = 0;
+        heroEl.style.setProperty("--hx", hx.toFixed(3));
+        heroEl.style.setProperty("--hy", hy.toFixed(3));
+        if (heroWorksheet && !worksheetHovered) {
+          heroWorksheet.style.setProperty("--rx", (-hy * 4.5).toFixed(2) + "deg");
+          heroWorksheet.style.setProperty("--ry", (hx * 5.5).toFixed(2) + "deg");
+          heroWorksheet.style.setProperty("--mx", ((hx + 1) * 50).toFixed(1) + "%");
+          heroWorksheet.style.setProperty("--my", ((hy + 1) * 50).toFixed(1) + "%");
+        }
+      }
+
+      heroEl.addEventListener("pointermove", function (e) {
+        var rect = heroEl.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        hx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+        hy = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+        if (!heroRaf) heroRaf = window.requestAnimationFrame(applyHeroParallax);
+      });
+
+      heroEl.addEventListener("pointerleave", function () {
+        hx = 0;
+        hy = 0;
+        if (!heroRaf) heroRaf = window.requestAnimationFrame(applyHeroParallax);
+      });
+    }
+
+    var tiltTargets = document.querySelectorAll(".facts, .step, .form, .principle, .person, .act, .fmt");
+
+    /* .worksheet-float (static X/Y wrapper) tracks pointer so 3D rotation never causes edge pointerleave flicker */
+    var worksheetFloat = document.querySelector(".hero .worksheet-float");
+    if (worksheetFloat && heroWorksheet) {
+      var wsRaf = 0;
+      var wsRx = 0;
+      var wsRy = 0;
+      var wsMx = 50;
+      var wsMy = 25;
+
+      function applyWs() {
+        wsRaf = 0;
+        heroWorksheet.style.setProperty("--rx", wsRx.toFixed(2) + "deg");
+        heroWorksheet.style.setProperty("--ry", wsRy.toFixed(2) + "deg");
+        heroWorksheet.style.setProperty("--mx", wsMx.toFixed(1) + "%");
+        heroWorksheet.style.setProperty("--my", wsMy.toFixed(1) + "%");
+      }
+
+      worksheetFloat.addEventListener("pointerenter", function () {
+        worksheetHovered = true;
+      });
+
+      worksheetFloat.addEventListener("pointermove", function (e) {
+        var rect = worksheetFloat.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        var nx = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        var ny = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+        wsMx = nx * 100;
+        wsMy = ny * 100;
+        wsRy = (nx - 0.5) * 2 * 8.5;
+        wsRx = (0.5 - ny) * 2 * 8.5;
+        if (!wsRaf) wsRaf = window.requestAnimationFrame(applyWs);
+      });
+
+      worksheetFloat.addEventListener("pointerleave", function () {
+        worksheetHovered = false;
+        if (!heroRaf) heroRaf = window.requestAnimationFrame(applyHeroParallax);
+      });
+    }
+
+    Array.prototype.forEach.call(tiltTargets, function (el) {
+      var maxTilt = el.classList.contains("step") ? 5 : 2.8;
+      var raf = 0;
+      var targetRx = 0;
+      var targetRy = 0;
+      var mx = 50;
+      var my = 25;
+
+      function apply() {
+        raf = 0;
+        el.style.setProperty("--rx", targetRx.toFixed(2) + "deg");
+        el.style.setProperty("--ry", targetRy.toFixed(2) + "deg");
+        el.style.setProperty("--mx", mx.toFixed(1) + "%");
+        el.style.setProperty("--my", my.toFixed(1) + "%");
+      }
+
+      el.addEventListener("pointermove", function (e) {
+        var rect = el.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        var nx = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        var ny = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+        mx = nx * 100;
+        my = ny * 100;
+        targetRy = (nx - 0.5) * 2 * maxTilt;
+        targetRx = (0.5 - ny) * 2 * maxTilt;
+        if (!raf) raf = window.requestAnimationFrame(apply);
+      });
+
+      el.addEventListener("pointerleave", function () {
+        targetRx = 0;
+        targetRy = 0;
+        mx = 50;
+        my = 25;
+        if (!raf) raf = window.requestAnimationFrame(apply);
+      });
+    });
+  }
+
   /* ---------- Əlaqə formu → panel inbox ---------- */
   var form = document.getElementById("contact-form");
   if (form) {

@@ -50,10 +50,7 @@ ITC.app = (function () {
 
   function brandMark() {
     return '<span class="brand-mark">' +
-      '<svg viewBox="0 0 32 32" fill="none" aria-hidden="true">' +
-      '<path d="M12.2 10.4 7.6 16l4.6 5.6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>' +
-      '<path d="M19.8 10.4 24.4 16l-4.6 5.6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>' +
-      '<circle cx="16" cy="16" r="1.7" fill="currentColor"/></svg></span>' +
+      '<img src="../assets/img/logo.svg?v=2" alt="" width="24" height="24"></span>' +
       '<span class="brand-name">IT CLUB</span>';
   }
 

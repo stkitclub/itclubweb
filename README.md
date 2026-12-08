@@ -48,11 +48,12 @@ giriş ekranında konfiqurasiya xətası göstərir.
 ├── tedbirler.html
 ├── komanda.html
 ├── elaqe.html
+├── UNSLOP.md                 # dizayn istiqaməti və qaydalar
 ├── assets
 │   ├── css/style.css        # public saytın dizaynı
 │   ├── js/config.js         # əlaqə məlumatları + Supabase (public forma)
 │   ├── js/main.js           # drawer menyu, animasiya, forma
-│   └── img/                 # loqo və favicon (SVG)
+│   └── img/                 # loqo, favicon və brend materialları (SVG/PNG)
 ├── app
 │   ├── index.html           # panel girişi və tətbiq qabığı
 │   ├── app.css              # panel dizayn sistemi
@@ -68,8 +69,10 @@ giriş ekranında konfiqurasiya xətası göstərir.
 └── supabase
     ├── schema.sql           # tam sıfırlama + cədvəllər, RLS, funksiyalar
     └── functions
-        └── create-member
-            └── index.ts     # yeni Auth istifadəçisi yaradan Edge Function
+        ├── create-member
+        │   └── index.ts     # yeni Auth istifadəçisi yaradan Edge Function
+        └── delete-member
+            └── index.ts     # T1 üçün profil + Auth hesabı silən Edge Function
 ```
 
 ## Necə açmaq
@@ -341,24 +344,28 @@ olunur.
 
 ## Dizayn
 
-Tünd gecə fonu, isti off-white mətn və tək cyan vurğu:
+Dərin naviy fon, ağ mürəkkəb və loqodan gələn parlaq mavi vurğu. Tam istiqamət,
+tokenlər, imza elementləri və qaydalar: **[UNSLOP.md](UNSLOP.md)**.
 
 ```css
---bg: #070b13;        /* əsas fon */
---surface: #0b1018;   /* kart səthi */
---text: #f0ece3;      /* əsas mətn */
---accent: #3fd0e0;    /* vurğu rəngi */
---amber: #e0a458;     /* nadir diqqət rəngi */
+--bg:      #000b26;  /* əsas fon */
+--surface: #04122e;  /* səth */
+--text:    #f7f8fc;  /* əsas mətn */
+--text-3:  #7e8da9;  /* mono qeydlər */
+--accent:  #0071fe;  /* brend mavisi */
 ```
 
-- Şriftlər: **Inter** (mətn) və **JetBrains Mono** (rəqəm, akronim, kod).
-- Kənarlar hairline (1px, mətn rənginin 8%-i); qradiyent-qlow effektləri yoxdur.
-- Hamburger menyu yoxdur: hər ölçüdə **Menyu** düyməsi sağdan açılan drawer-i idarə edir.
+- Şriftlər: **IBM Plex Sans** (mətn) və **IBM Plex Mono** (rəqəm, kod, kənar qeydlər).
+- Kənarlar hairline (1px); qradiyent, glow və backdrop-blur yoxdur.
+- Hamburger menyu yoxdur: dar ekranda **Menyu** düyməsi sağdan açılan drawer-i idarə edir.
+- Hero-nun sağında kodla çəkilmiş **iş vərəqi** (öyrən → sına → qur) və title block.
+- Haqqımızda səhifəsində rəsmi brend banneri çərçivəli lövhə kimi göstərilir.
 - Animasiyalar məqsədlidir (hero stagger, scroll reveal, modal/toast keçidləri) və
   `prefers-reduced-motion` seçimi nəzərə alınır.
 
 Public saytın rəngləri `assets/css/style.css`, panelin rəngləri isə `app/app.css`
-faylının əvvəlindəki `:root` blokundadır.
+faylının əvvəlindəki `:root` blokundadır. Yeni səhifə və ya komponent əlavə etməzdən
+əvvəl `UNSLOP.md` checklist-ini tətbiq edin.
 
 ## Nəyi redaktə etmək lazımdır
 

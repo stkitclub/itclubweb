@@ -1,6 +1,115 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <rect width="32" height="32" rx="7" fill="#0b0d14"/>
-  <path d="M12.2 10.4 7.6 16l4.6 5.6" stroke="#3fd0e0" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-  <path d="M19.8 10.4 24.4 16l-4.6 5.6" stroke="#3fd0e0" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-  <circle cx="16" cy="16" r="1.8" fill="#3fd0e0"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+  <defs>
+    
+    <clipPath id="circleClip">
+      <circle cx="256" cy="256" r="246" />
+    </clipPath>
+
+    
+    <radialGradient id="circleBg" cx="30%" cy="25%" r="80%">
+      <stop offset="0%" stop-color="#0b55b8" />
+      <stop offset="45%" stop-color="#042254" />
+      <stop offset="85%" stop-color="#01091a" />
+      <stop offset="100%" stop-color="#00040d" />
+    </radialGradient>
+
+    
+    <linearGradient id="rimGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2288ff" />
+      <stop offset="50%" stop-color="#004499" />
+      <stop offset="100%" stop-color="#0066cc" />
+    </linearGradient>
+
+    
+    <linearGradient id="glassShine" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.18" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.0" />
+    </linearGradient>
+
+    
+    <linearGradient id="blueAccent" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0055dd" />
+      <stop offset="50%" stop-color="#0088ff" />
+      <stop offset="100%" stop-color="#00bbff" />
+    </linearGradient>
+
+    
+    <linearGradient id="whiteText" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="100%" stop-color="#d8e6f8" />
+    </linearGradient>
+
+    
+    <linearGradient id="circuitLine" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00aaff" stop-opacity="0.85" />
+      <stop offset="100%" stop-color="#0055cc" stop-opacity="0.3" />
+    </linearGradient>
+  </defs>
+
+  
+  <g clip-path="url(#circleClip)">
+    
+    <circle cx="256" cy="256" r="246" fill="url(#circleBg)" />
+
+    
+    <g stroke="url(#circuitLine)" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="200,10 155,55 100,55 45,110 20,160" />
+      <polyline points="235,10 180,65 115,65 65,115" />
+      <circle cx="65" cy="115" r="5.5" fill="#00aaff" stroke="none" />
+      <polyline points="145,25 110,60 75,60" />
+      <circle cx="128" cy="68" r="5" fill="#00aaff" stroke="none" />
+      <polyline points="85,130 50,165 50,210" />
+    </g>
+
+    
+    <g stroke="url(#circuitLine)" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="370,40 345,65" />
+      <circle cx="345" cy="65" r="5" fill="#0088ff" stroke="none" />
+      <polyline points="420,85 385,85 360,110" />
+      <circle cx="395" cy="100" r="4.5" fill="none" stroke="#0088ff" stroke-width="2" />
+    </g>
+
+    
+    <g stroke="url(#circuitLine)" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="15,240 50,275 50,335 95,380 155,380 205,430 245,485" />
+      <polyline points="25,285 45,305 45,355 85,395 140,395 190,445 225,495" />
+      <circle cx="58" cy="268" r="5" fill="#0077ee" stroke="none" />
+      <circle cx="212" cy="422" r="5.5" fill="#0088ff" stroke="none" />
+    </g>
+
+    
+    <g stroke="url(#circuitLine)" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="495,250 470,275 485,290 505,270" />
+      <polyline points="485,310 435,310" />
+      <circle cx="430" cy="310" r="5" fill="none" stroke="#0088ff" stroke-width="2" />
+      
+      <polyline points="475,355 430,355 390,395 375,395" />
+      <circle cx="375" cy="395" r="5.5" fill="#0088ff" stroke="none" />
+
+      <polyline points="465,385 415,435 340,475 290,475 275,495" />
+      <polyline points="350,420 315,455 270,455 255,485" />
+      <circle cx="350" cy="420" r="5.5" fill="#0077ee" stroke="none" />
+    </g>
+
+    
+    <path d="M 30,150 C 120,20 390,20 480,160 C 360,110 150,110 30,150 Z" fill="url(#glassShine)" />
+
+    
+    <path d="M 118,295 C 55,345 105,405 245,355 C 385,305 465,195 435,140 C 415,105 350,110 295,130 C 350,118 400,122 412,150 C 432,195 355,288 232,332 C 125,370 85,328 128,285 Z" fill="url(#blueAccent)" />
+
+    
+    <polygon points="145,235 198,200 198,345 145,345" fill="url(#whiteText)" />
+
+    
+    <polygon points="145,180 198,145 198,188 145,223" fill="url(#blueAccent)" />
+
+    
+    <polygon points="218,162 375,162 355,205 305,205 305,295 252,320 252,205 218,205" fill="url(#whiteText)" />
+
+    
+    <polygon points="252,348 305,323 305,365 252,390" fill="url(#whiteText)" />
+  </g>
+
+  
+  <circle cx="256" cy="256" r="246" fill="none" stroke="url(#rimGrad)" stroke-width="4" />
 </svg>

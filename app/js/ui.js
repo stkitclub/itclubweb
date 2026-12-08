@@ -116,7 +116,7 @@ ITC.ui = (function () {
     return (first + second).toUpperCase();
   }
 
-  var AVATAR_COLORS = ["#5fb8c9", "#c99a5f", "#8f9fd1", "#b98fa8", "#7fbf9a", "#c98f8f"];
+  var AVATAR_COLORS = ["#0071fe", "#2f9bd6", "#4bc8fe", "#6c8ef5", "#5bc48d", "#f2b25c"];
 
   function colorFor(value) {
     var sum = 0;
