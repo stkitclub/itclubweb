@@ -84,7 +84,7 @@ ITC.app = (function () {
           '<div class="login-ladder">' + ladder + "</div>" +
           '<div class="login-brand-foot">' +
             "<span>IT CLUB · Sənaye və Texnologiya Kolleci</span>" +
-            "<span>AZEDEV dəstəyi ilə</span>" +
+            "<span>TGT STK nəzdində</span>" +
           "</div>" +
         "</section>" +
 

@@ -107,9 +107,9 @@ ITC.auth = (function () {
         await ITC.backend.signOut();
         return {
           ok: false,
-          error: "İlk T1 profili Supabase-ə yazılmadı: " +
-            (firstSave.error || "naməlum xəta") +
-            " supabase/schema.sql faylını SQL Editor-da işə salın."
+          error: "Bu hesab üçün klub profili yaradıla bilmədi. İlk T1 profili " +
+            "artıq başqa hesabla yaradılıbsa, rəhbərlik üzv profilini panelə " +
+            "əlavə etməlidir. (" + (firstSave.error || "naməlum xəta") + ")"
         };
       }
 

@@ -22,11 +22,12 @@ window.ITCLUB_CONFIG = {
 
   /* Supabase — public əlaqə formasının müraciəti birbaşa bazaya yazması üçün.
      Bu dəyərlər brauzer üçün nəzərdə tutulub və public ola bilər.
-     Boş (və ya silinmiş) olduqda forma yalnız brauzer yaddaşına yazır.
+     Boş (və ya silinmiş) olduqda forma onlayn göndərə bilməz və istifadəçini
+     rəsmi e-poçtla əlaqə saxlamağa yönləndirir. localStorage istifadə olunmur.
      Panelin öz konfiqurasiyası: app/js/config.js
      Vacib: burada service_role açarı deyil, yalnız anon (public) açar yazılır. */
   supabase: {
-    url: "",
-    anonKey: ""
+    url: "https://zxfdxjhzgquljmswjtwu.supabase.co",
+    anonKey: "sb_publishable_tICzD944o8ogzoUaYKtzBQ_X4GibXqH"
   }
 };

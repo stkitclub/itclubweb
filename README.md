@@ -1,4 +1,4 @@
-﻿# IT CLUB — rəsmi sayt və klub paneli
+# IT CLUB — rəsmi sayt və klub paneli
 
 Sənaye və Texnologiya Kolleci (ADNSU) nəzdində fəaliyyət göstərən **IT CLUB** üçün
 sayt və daxili idarəetmə paneli. Layihə build aləti tələb etmir — bütün fayllar
@@ -20,6 +20,8 @@ Panel **Supabase** üzərində işləyir:
 - **İcazələr** — Row Level Security (RLS) siyasətləri (`supabase/schema.sql`).
 - **Yeni üzv hesabı** — `create-member` Edge Function (service_role açarı brauzerdə
   saxlanmır).
+- **Üzv/hesab silmə** — `delete-member` Edge Function; yalnız T1 üzvün həm profilini,
+  həm də giriş hesabını silir (service_role serverdə qalır).
 
 Demo rejimi və ya lokal baza yoxdur: `app/js/config.js` doldurulmayıbsa panel
 giriş ekranında konfiqurasiya xətası göstərir.
@@ -64,7 +66,7 @@ giriş ekranında konfiqurasiya xətası göstərir.
 │       ├── views.js         # panel ekranları
 │       └── app.js           # boot, marşrutlama, sidebar
 └── supabase
-    ├── schema.sql           # cədvəllər, RLS siyasətləri, funksiyalar
+    ├── schema.sql           # tam sıfırlama + cədvəllər, RLS, funksiyalar
     └── functions
         └── create-member
             └── index.ts     # yeni Auth istifadəçisi yaradan Edge Function
@@ -105,6 +107,24 @@ anon açarı doldurulmalıdır. Konfiqurasiya yoxdursa giriş ekranı bunu aydı
 > Profili olmayan Auth istifadəçisi panelə buraxılmır. Ona görə üzvləri paneldən
 > və ya T1/T2 tərəfindən yaratmaq lazımdır.
 
+#### Profili əl ilə yaratmaq (lazım olarsa)
+
+İlk avtomatik T1 profili yaradıla bilmirsə (məsələn, `members` cədvəlində artıq
+başqa sətir var), hesabın UID-ni **Authentication → Users** bölməsindən götürün
+və SQL Editor-da bu sorğunu işə salın:
+
+```sql
+insert into public.members (id, data)
+values (
+  '<AUTH_UID>',
+  '{"name":"Ad Soyad","email":"ad@mail.com","tier":1,"role":"Klubun sədri",
+    "status":"aktiv","departments":[],"joinedAt":"2026-01-01","note":""}'::jsonb
+)
+on conflict (id) do update set data = excluded.data, updated_at = now();
+```
+
+`tier` dəyərini uyğun səviyyə ilə dəyişin (1–4).
+
 ### Tier və icazələr
 
 | Tier | Kimlər | İmkanlar |
@@ -143,10 +163,18 @@ qəbul / rədd), məsul şəxs təyin etmək, daxili qeyd yazmaq və müraciəti
    Azərbaycana ən yaxın variantı seçin (`eu-central-1` Frankfurt və ya
    `eu-west-1` İrlandiya). Verilənlər bazası şifrəsini yadda saxlayın.
 2. Supabase Dashboard → **SQL Editor** → `supabase/schema.sql` faylının bütün
-   məzmununu yapışdırıb **Run** edin. Bu, cədvəlləri, indeksləri, köməkçi
-   funksiyaları və RLS siyasətlərini yaradır.
+   məzmununu yapışdırıb **Run** edin. Bu fayl **hər işə salınanda tam sıfırlama
+   edir**: `public` sxemindəki bütün cədvəlləri, view-ları, funksiyaları, tipləri,
+   `private` sxemini və **bütün Auth istifadəçilərini** silir, sonra klub sxemini
+   (cədvəllər, indekslər, köməkçi funksiyalar, RLS siyasətləri) sıfırdan yaradır.
+   Ona görə bu faylı yalnız layihəni sıfırlamaq və ya ilk quraşdırma üçün işə
+   salın — mövcud məlumatı siləcək.
 3. **Authentication → Providers → Email** aktiv olsun. **Confirm email** seçimini
    söndürə bilərsiniz — panel yeni üzvləri artıq təsdiqlənmiş kimi yaradır.
+   **“Allow new users to sign up” seçimini söndürün** və ya **Disable signup**
+   aktiv edin: anon açar public olduğu üçün açıq qeydiyyat istənilməyən Auth
+   hesabları yarada bilər. Hesabları yalnız rəhbərlik (Dashboard və ya
+   `create-member`) yaratmalıdır.
 4. **Authentication → URL Configuration → Site URL** bölməsinə saytın ünvanını
    yazın (məsələn `https://istifadeci.github.io/repo-adı/`).
 5. **Project Settings → API** bölməsindən **Project URL** və **anon public**
@@ -185,6 +213,15 @@ supabase: {
    `create-member`, kodu `supabase/functions/create-member/index.ts` faylından
    yapışdırın və deploy edin. **Verify JWT** aktiv qalsın.
 
+   Eyni qayda ilə **`delete-member`** funksiyasını da deploy edin:
+
+   ```powershell
+   supabase functions deploy delete-member
+   ```
+
+   Bu funksiya T1 istifadəçinin istənilən üzvü həm `auth.users`, həm `members`
+   cədvəlindən silməsinə imkan verir. Deploy edilməyibsə panel bunu aydın bildirir.
+
 8. **Authentication → Users → Add user** ilə ilk hesabı yaradın (e-poçt + şifrə,
    **Auto Confirm User** seçin).
 9. Panelə həmin hesabla girin. `members` cədvəli boşdursa, ilk giriş avtomatik
@@ -197,6 +234,42 @@ supabase: {
 > panelə buraxılmır. Ona görə üzvləri paneldən və ya T1/T2 tərəfindən yaratmaq
 > lazımdır.
 
+### Tam sıfırlama (nuclear reset)
+
+Ayrıca reset faylı yoxdur: **`supabase/schema.sql` faylı hər işə salınanda tam
+sıfırlama edir.** Supabase **SQL Editor**-da onun bütün məzmununu yapışdırıb
+**Run** edin.
+
+- `public` sxemindəki **bütün** obyektlər silinir: cədvəllər, view-lar,
+  materialized view-lar, funksiyalar, tiplər, sequence-lar, trigger-lər,
+  indekslər, RLS siyasətləri.
+- `private` sxemi və onun bütün köməkçi funksiyaları silinir.
+- **Bütün Auth istifadəçiləri, sessiyaları və identity-ləri silinir**
+  (`auth.users` təmizlənir).
+- Sonra klub sxemi (5 cədvəl, indekslər, funksiyalar, RLS) sıfırdan yaradılır.
+- Hamısı bir tranzaksiyadadır: xəta olarsa, heç nə dəyişmir.
+
+> ⚠️ Bu əməliyyat **geri qaytarıla bilməz**. Əvvəlcə lazım olan məlumatı
+> paneldən JSON kimi ixrac edin (Parametrlər → JSON ixrac et).
+>
+> Sıfırlamadan sonra heç bir hesab qalmır. Panelə girmək üçün Dashboard →
+> **Authentication → Users → Add user** ilə yeni hesab yaradın (Auto Confirm
+> User seçin). İlk giriş avtomatik **T1** profili yaradacaq.
+>
+> `create-member` Edge Function SQL ilə silinmir. Onu da silmək üçün Dashboard
+> → **Edge Functions → create-member → Delete** edin.
+>
+> Yalnız klub məlumatını təmizləmək (sxem və hesablar qalsın) üçün
+> `schema.sql`-i işə salmayın; yerinə bu sorğunu istifadə edin:
+>
+> ```sql
+> truncate table public.members,
+>                public.applications,
+>                public.events,
+>                public.announcements,
+>                public.conversations;
+> ```
+
 ### Giriş xətaları və diaqnostika
 
 Panel Supabase xətalarını Azərbaycan dilində, səbəb və həll yolu ilə göstərir.
@@ -207,8 +280,8 @@ Panel Supabase xətalarını Azərbaycan dilində, səbəb və həll yolu ilə g
 | `Invalid login credentials` | E-poçt və ya şifrə yanlışdır | Yenidən yoxlayın; hesabın Dashboard → Authentication → Users bölməsində olduğuna əmin olun |
 | `Email not confirmed` | İstifadəçi təsdiqlənməyib | Dashboard → Authentication → Users → istifadəçi → **Confirm email** |
 | `Invalid API key` | `config.js`-də URL/anon açar səhvdir | Project Settings → API bölməsindən dəyərləri yenidən köçürün |
-| `relation "..." does not exist` | `schema.sql` tətbiq edilməyib | SQL Editor-da `supabase/schema.sql` faylını işə salın |
-| `new row violates row-level security policy` | RLS siyasəti əməliyyata icazə vermir | `schema.sql`-i yenidən işə salın; tier və sahiblik qaydalarını yoxlayın |
+| `relation "..." does not exist` | `schema.sql` tətbiq edilməyib | SQL Editor-da `supabase/schema.sql` faylını işə salın (⚠️ bu, hər şeyi sıfırlayır — aşağıdakı “Tam sıfırlama” bölməsinə baxın) |
+| `new row violates row-level security policy` | RLS siyasəti əməliyyata icazə vermir | Əvvəlcə tier və sahiblik qaydalarını yoxlayın; sxem köhnədirsə `schema.sql`-i yalnız məlumatı ixrac etdikdən sonra işə salın (⚠️ tam sıfırlama) |
 | `create-member` funksiyası tapılmadı (404) | Edge Function deploy edilməyib | `supabase functions deploy create-member` |
 | `Failed to fetch` | Şəbəkə yoxdur və ya layihə dayandırılıb | İnterneti yoxlayın; Supabase Dashboard-da layihənin **Active** olduğuna baxın |
 | Layihə `paused` | Free plan uzun müddət istifadə olunmayıb | Dashboard → **Restore project** |
@@ -320,7 +393,7 @@ Mətnlər birbaşa HTML fayllarındadır. Hər səhifənin strukturu eynidir:
 
 - Klubun adı həmişə **IT CLUB** kimi yazılır.
 - Klub **TGT** ilə əlaqələndirilmir.
-- **AZEDEV** dəstəyi hər yerdə düzgün qeyd olunur.
+- **TGT STK** nəzdində fəaliyyət hər yerdə düzgün qeyd olunur.
 - Planlaşdırılan fəaliyyətlər "planlaşdırılır" / "üzərində işlənilir" kimi göstərilir,
   tamamlanmış iş kimi təqdim edilmir.
 - Təsdiqlənməmiş layihə, nailiyyət və tərəfdaşlıq əlavə edilmir.

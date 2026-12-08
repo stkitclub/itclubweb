@@ -206,7 +206,6 @@
   var form = document.getElementById("contact-form");
   if (form) {
     var status = document.getElementById("form-status");
-    var STORE_KEY = "itclub.applications.v1";
 
     var CATEGORY_MAP = {
       "Kluba qoşulma": "qeydiyyat",
@@ -217,22 +216,11 @@
     };
 
     /* Public saytın Supabase konfiqurasiyası (assets/js/config.js → supabase).
-       Boş olduqda müraciət yalnız brauzerdə saxlanılır. */
+       Müraciət birbaşa Supabase `applications` cədvəlinə yazılır;
+       localStorage istifadə olunmur. */
     var supabaseConfig = null;
     var sb = contactConfig.supabase;
     if (sb && sb.url && sb.anonKey) supabaseConfig = sb;
-
-    function saveLocal(record) {
-      try {
-        var existing = JSON.parse(localStorage.getItem(STORE_KEY) || "[]");
-        if (!Array.isArray(existing)) existing = [];
-        existing.unshift(record);
-        localStorage.setItem(STORE_KEY, JSON.stringify(existing));
-        return true;
-      } catch (err) {
-        return false;
-      }
-    }
 
     function sendRemote(record) {
       if (!supabaseConfig) return Promise.resolve({ ok: false, reason: "not-configured" });
@@ -298,19 +286,18 @@
         notes: []
       };
 
-      var stored = saveLocal(record);
       var mail = contactConfig.email ? String(contactConfig.email) : "";
 
-      if (!stored && !supabaseConfig) {
+      if (!supabaseConfig) {
         status.className = "form-status is-visible";
-        status.textContent = "Brauzer yaddaşı əlçatan deyil. Müraciəti klub rəhbərliyinə birbaşa çatdırın" +
+        status.textContent = "Onlayn göndərmə konfiqurasiya olunmayıb. Müraciəti klub rəhbərliyinə birbaşa çatdırın" +
           (mail ? ": " + mail : ".");
         return;
       }
 
       form.reset();
       status.className = "form-status is-visible";
-      status.textContent = "Müraciətiniz qeydə alındı. Göndərilir...";
+      status.textContent = "Müraciətiniz göndərilir...";
 
       var submitBtn = form.querySelector('button[type="submit"]');
       if (submitBtn) submitBtn.disabled = true;
@@ -324,14 +311,7 @@
           return;
         }
 
-        if (result.reason === "not-configured") {
-          status.textContent = "Müraciətiniz bu cihazda qeydə alındı. " +
-            (mail ? "Tez cavab üçün " + mail + " ünvanına da yaza bilərsiniz." :
-              "Klub rəhbərliyi ilə birbaşa əlaqə saxlayın.");
-          return;
-        }
-
-        status.textContent = "Müraciətiniz bu cihazda qeydə alındı, lakin onlayn çatdırılma təsdiqlənmədi. " +
+        status.textContent = "Müraciət göndərilə bilmədi. " +
           (mail ? "Zəhmət olmasa " + mail + " ünvanına da yazın." :
             "Klub rəhbərliyi ilə birbaşa əlaqə saxlayın.");
       });

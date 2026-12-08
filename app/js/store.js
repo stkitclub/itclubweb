@@ -89,6 +89,9 @@ ITC.store = (function () {
   }
 
   function load() {
+    /* Supabase rejimində tətbiq məlumatı localStorage-da saxlanmır;
+       hər açılışda Supabase-dən çəkilir. */
+    if (remoteMode()) return emptyState();
     var saved = read(key());
     if (saved && saved.version) return normalizeState(saved);
     return emptyState();
@@ -97,7 +100,8 @@ ITC.store = (function () {
   var state = load();
 
   function persist() {
-    write(key(), state);
+    /* Supabase rejimində yalnız bazaya yazılır; localStorage keşi istifadə olunmur. */
+    if (!remoteMode()) write(key(), state);
     listeners.forEach(function (fn) {
       try { fn(state); } catch (err) { /* səssiz */ }
     });
@@ -135,7 +139,7 @@ ITC.store = (function () {
     /* Supabase-dən gələn məlumatı lokal keşə yazır; geri yazmağı tetikləmir. */
     hydrate: function (data) {
       state = normalizeState(data);
-      write(key(), state);
+      if (!remoteMode()) write(key(), state);
       if (remoteMode() && ITC.backend && ITC.backend.setBaseline) {
         ITC.backend.setBaseline(state);
       }
@@ -176,7 +180,7 @@ ITC.store = (function () {
     addMember: function (data) {
       var member = Object.assign({
         id: uid("m"),
-        name: "", email: "", password: "", phone: "",
+        name: "", email: "", phone: "",
         tier: 4, role: "Üzv", departments: [], status: "aktiv",
         joinedAt: new Date().toISOString().slice(0, 10), note: ""
       }, data);
@@ -424,7 +428,7 @@ ITC.store = (function () {
     },
 
     storageMode: function () {
-      return remoteMode() ? "Supabase" : (available ? "localStorage" : "yaddaş (müvəqqəti)");
+      return remoteMode() ? "Supabase" : "Konfiqurasiya gözləyir";
     },
 
     clone: clone

@@ -82,7 +82,8 @@ ITC.backend = (function () {
     }
     if (code === "42P01" || /relation .* does not exist|Could not find the table|schema cache/i.test(message)) {
       return "Supabase cədvəlləri tapılmadı. supabase/schema.sql faylını " +
-        "Supabase Dashboard → SQL Editor bölməsində işə salın.";
+        "Supabase Dashboard → SQL Editor bölməsində işə salın (⚠️ bu fayl hər şeyi, " +
+        "o cümlədən Auth hesablarını sıfırlayır).";
     }
     if (code === "PGRST301" || /JWT expired|invalid claim|token is expired/i.test(message)) {
       return "Supabase sessiyası bitib. Yenidən daxil olun.";
@@ -390,10 +391,14 @@ ITC.backend = (function () {
 
   async function signIn(email, password) {
     if (!enabled) throw new Error("Supabase konfiqurasiya olunmayıb.");
-    var result = await client.auth.signInWithPassword({
-      email: String(email || "").trim(),
-      password: String(password || "")
-    });
+    var result = await withTimeout(
+      client.auth.signInWithPassword({
+        email: String(email || "").trim(),
+        password: String(password || "")
+      }),
+      REQUEST_TIMEOUT,
+      "Giriş sorğusu vaxtında cavab vermədi. İnterneti və Supabase layihəsinin aktiv olduğunu yoxlayın."
+    );
     if (result.error) throw result.error;
     cachedUser = normalizeUser(result.data.user);
     return { user: cachedUser, session: result.data.session };
@@ -403,7 +408,13 @@ ITC.backend = (function () {
     if (!enabled) return Promise.resolve();
     cachedUser = null;
     return client.auth.signOut().then(function (result) {
-      if (result && result.error) throw result.error;
+      if (result && result.error && !/session/i.test(String(result.error.message || ""))) {
+        throw result.error;
+      }
+    }).catch(function (err) {
+      /* Sessiya artıq yoxdursa, çıxış uğurlu sayılır. */
+      if (/session/i.test(String((err && err.message) || ""))) return;
+      throw err;
     });
   }
 
@@ -417,13 +428,17 @@ ITC.backend = (function () {
 
     var result;
     try {
-      result = await client.functions.invoke("create-member", {
-        body: {
-          email: String(email || "").trim(),
-          password: String(password || ""),
-          name: String(name || "").trim()
-        }
-      });
+      result = await withTimeout(
+        client.functions.invoke("create-member", {
+          body: {
+            email: String(email || "").trim(),
+            password: String(password || ""),
+            name: String(name || "").trim()
+          }
+        }),
+        REQUEST_TIMEOUT,
+        "create-member funksiyası vaxtında cavab vermədi."
+      );
     } catch (err) {
       return {
         ok: false,
@@ -486,6 +501,74 @@ ITC.backend = (function () {
     };
   }
 
+  /* Üzvün həm Auth hesabını, həm profilini silir.
+     service_role yalnız serverdə işləyir: supabase/functions/delete-member */
+  async function deleteMemberAccount(id) {
+    if (!enabled) {
+      return { ok: false, error: lastError || "Supabase konfiqurasiya olunmayıb." };
+    }
+    if (!id) {
+      return { ok: false, error: "Silinəcək üzvün ID-si verilməyib." };
+    }
+
+    var result;
+    try {
+      result = await withTimeout(
+        client.functions.invoke("delete-member", { body: { id: String(id) } }),
+        REQUEST_TIMEOUT,
+        "delete-member funksiyası vaxtında cavab vermədi."
+      );
+    } catch (err) {
+      return {
+        ok: false,
+        code: "network",
+        error: (err && err.message) || "Supabase funksiyasına qoşulmaq mümkün olmadı."
+      };
+    }
+
+    if (!result.error) {
+      return { ok: true, id: id };
+    }
+
+    var status = 0;
+    var body = null;
+    try {
+      if (result.error.context && result.error.context.status) {
+        status = result.error.context.status;
+      }
+      if (result.error.context && result.error.context.json) {
+        body = await result.error.context.json();
+      }
+    } catch (err) { /* cavab JSON deyil */ }
+
+    var message = body && body.error ? String(body.error) : "";
+    var raw = String(result.error.message || "");
+
+    if (status === 404 || /not found|failed to send a request/i.test(raw)) {
+      return {
+        ok: false,
+        code: "function-not-deployed",
+        error: "delete-member Edge Function deploy edilməyib. " +
+          "supabase/functions/delete-member funksiyasını deploy edin və ya hesabı " +
+          "Supabase Dashboard → Authentication → Users bölməsindən silin."
+      };
+    }
+    if (status === 403) {
+      return { ok: false, code: "forbidden", error: message || "Bu əməliyyat üçün icazəniz yoxdur." };
+    }
+    if (status === 400) {
+      return { ok: false, code: "invalid", error: message || "Bu üzv silinə bilməz." };
+    }
+    if (!status && /fetch|network/i.test(raw)) {
+      return { ok: false, code: "network", error: "Şəbəkə bağlantısı yoxdur. İnterneti yoxlayın." };
+    }
+    return {
+      ok: false,
+      code: "unknown",
+      error: message || raw || "Üzv silinmədi."
+    };
+  }
+
   return {
     init: init,
     pull: pull,
@@ -493,6 +576,7 @@ ITC.backend = (function () {
     queueSave: queueSave,
     setBaseline: setBaseline,
     createAuthUser: createAuthUser,
+    deleteMemberAccount: deleteMemberAccount,
     waitForUser: waitForUser,
     signIn: signIn,
     signOut: signOut,

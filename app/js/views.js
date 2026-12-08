@@ -18,6 +18,50 @@ ITC.views = (function () {
     messages: { selected: null }
   };
 
+  /* Müraciətləri Supabase-dən avtomatik yeniləmək üçün qoruyucular.
+     Sonsuz render dövrəsinin qarşısını alır. */
+  var inboxPulling = false;
+  var inboxLastPull = 0;
+  var INBOX_PULL_INTERVAL = 4000;
+
+  function remoteReady() {
+    return !!(ITC.config && ITC.config.useSupabase && ITC.config.useSupabase() &&
+      ITC.backend && ITC.backend.isEnabled && ITC.backend.isEnabled());
+  }
+
+  /* Supabase-dən müraciətləri çəkib lokal görünüşü yeniləyir.
+     `done` geri çağırışı toast göstərmək üçün istifadə olunur. */
+  function pullInbox(done) {
+    if (!remoteReady()) {
+      var added = store.importSiteApplications();
+      if (done) done({ ok: true, added: added, local: true });
+      ctx.refresh();
+      return;
+    }
+    if (inboxPulling) {
+      /* Artıq yenilənirsə, düyməni kilidli saxlamaq əvəzinə sakitcə gözlə. */
+      if (done) done({ ok: true, busy: true, added: 0 });
+      return;
+    }
+
+    inboxPulling = true;
+    ITC.backend.pull().then(function (result) {
+      inboxPulling = false;
+      inboxLastPull = Date.now();
+      if (!result.ok) {
+        if (done) done({ ok: false, error: result.error });
+        return;
+      }
+      store.hydrate(result.data);
+      var addedLocal = store.importSiteApplications();
+      if (done) done({ ok: true, added: addedLocal });
+      ctx.refresh();
+    }).catch(function (err) {
+      inboxPulling = false;
+      if (done) done({ ok: false, error: (err && err.message) || "Supabase oxunmadı." });
+    });
+  }
+
   function me() { return auth.current(); }
 
   function member(id) { return store.member(id); }
@@ -251,7 +295,7 @@ ITC.views = (function () {
           "<td>" + ui.pill(ITC.ref.memberStatus, m.status) + "</td>" +
           '<td class="ta-r"><div class="row-actions">' +
           '<button class="icon-btn" data-action="view-member" data-id="' + m.id + '" aria-label="Bax">' + ui.icon("eye") + "</button>" +
-          (auth.can("members.edit", user) && (user.tier === 1 || m.tier !== 1) ? '<button class="icon-btn" data-action="edit-member" data-id="' + m.id + '" aria-label="Redaktə et">' + ui.icon("edit") + "</button>" : "") +
+          (auth.can("members.edit", user) && (user.tier === 1 || m.tier >= 3) ? '<button class="icon-btn" data-action="edit-member" data-id="' + m.id + '" aria-label="Redaktə et">' + ui.icon("edit") + "</button>" : "") +
           (auth.can("members.delete", user) && m.id !== user.id ? '<button class="icon-btn icon-btn--danger" data-action="delete-member" data-id="' + m.id + '" aria-label="Sil">' + ui.icon("trash") + "</button>" : "") +
           "</div></td></tr>";
       });
@@ -312,11 +356,23 @@ ITC.views = (function () {
           var m = member(id);
           ui.confirm({
             title: "Üzvü sil",
-            message: m.name + " (" + m.email + ") klub siyahısından silinəcək. Bu əməliyyat geri qaytarılmır.",
+            message: m.name + " (" + m.email + ") həm klub siyahısından, həm də giriş hesabından silinəcək. Bu əməliyyat geri qaytarılmır.",
             onConfirm: function () {
-              store.removeMember(id);
-              ui.toast("Üzv silindi.", "ok");
-              ctx.refresh();
+              if (!remoteReady()) {
+                store.removeMember(id);
+                ui.toast("Üzv silindi.", "ok");
+                ctx.refresh();
+                return;
+              }
+              ITC.backend.deleteMemberAccount(id).then(function (result) {
+                if (!result || !result.ok) {
+                  ui.toast((result && result.error) || "Üzv silinmədi.", "error");
+                  return;
+                }
+                store.removeMember(id);
+                ui.toast("Üzv və giriş hesabı silindi.", "ok");
+                ctx.refresh();
+              });
             }
           });
         }
@@ -332,6 +388,12 @@ ITC.views = (function () {
     var user = me();
     var remote = ITC.config && ITC.config.useSupabase && ITC.config.useSupabase();
     var canManageTiers = user.tier === 1;
+
+    /* RLS ilə eyni məntiq: T2 yalnız T3/T4 üzvləri redaktə edir. */
+    if (!isNew && !canManageTiers && Number(source.tier) < 3) {
+      ui.toast("T1/T2 üzvün profilini yalnız T1 redaktə edə bilər.", "error");
+      return;
+    }
     var allowedTiers = ITC.ref.tiers.filter(function (t) {
       return canManageTiers || t.id >= 3;
     });
@@ -522,7 +584,7 @@ ITC.views = (function () {
       });
 
       var html = pageHead("Müraciətlər", "Saytdan və paneldən gələn bütün müraciətlər kateqoriyalara görə.",
-        '<button class="btn btn--ghost" data-action="import-apps">' + ui.icon("refresh") + "Saytdan yenilə</button>");
+        '<button class="btn btn--ghost" data-action="import-apps">' + ui.icon("refresh") + "Müraciətləri yenilə</button>");
 
       html += '<div class="tabs" role="tablist">' +
         tab("all", "Hamısı", all.length, s.category === "all") +
@@ -579,6 +641,14 @@ ITC.views = (function () {
         }
       }
 
+      /* Səhifə açılanda müraciətləri Supabase-dən avtomatik çək.
+         Beləliklə saytda göndərilən müraciət əl ilə yeniləmədən görünür. */
+      if (remoteReady() && Date.now() - inboxLastPull > INBOX_PULL_INTERVAL) {
+        pullInbox(function (result) {
+          if (result && !result.ok && result.error) ui.toast(result.error, "error");
+        });
+      }
+
       var search = root.querySelector("#inbox-search");
       if (search) {
         search.addEventListener("input", function () {
@@ -610,14 +680,29 @@ ITC.views = (function () {
       ui.delegate(root, "click", "[data-action]", function (e, el) {
         var action = el.getAttribute("data-action");
         var id = s.selected;
-        var app = store.application(id);
-        if (!app) return;
 
         if (action === "import-apps") {
-          var added = store.importSiteApplications();
-          ui.toast(added ? added + " yeni müraciət əlavə edildi." : "Yeni müraciət yoxdur.", added ? "ok" : "");
-          ctx.refresh();
+          el.disabled = true;
+          pullInbox(function (result) {
+            el.disabled = false;
+            if (!result || !result.ok) {
+              ui.toast((result && result.error) || "Müraciətlər yenilənmədi.", "error");
+              return;
+            }
+            if (result.busy) return;
+            if (result.local) {
+              ui.toast(result.added ? result.added + " yeni müraciət əlavə edildi." : "Yeni müraciət yoxdur.", result.added ? "ok" : "");
+            } else {
+              ui.toast(result.added
+                ? "Supabase-dən " + result.added + " yeni müraciət gəldi."
+                : "Müraciətlər Supabase-dən yeniləndi.", "ok");
+            }
+          });
+          return;
         }
+
+        var app = store.application(id);
+        if (!app) return;
 
         if (action === "app-status") {
           var next = el.getAttribute("data-status");
